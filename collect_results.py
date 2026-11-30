@@ -101,8 +101,6 @@ table.to_csv("results_summary.csv", index=False)
 target_table = pd.DataFrame(per_target)
 target_table.to_csv("results_per_target.csv", index=False)
 
-print()
 print(table.to_string(index=False))
-print()
 print("Done -", len(table), "runs collected.")
 print("Saved results_summary.csv and results_per_target.csv")
