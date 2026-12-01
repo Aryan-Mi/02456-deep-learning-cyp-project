@@ -1,9 +1,12 @@
 # 02456 Deep Learning - Project 3 (CYP Inhibition 🧬)
 
-This repository contains:
+This repository is based on the [starter code](https://github.com/khelverskovp/dtu-cyp-project) on the DTU Deep Learning project **Predicting CYP Inhibition with Molecular Foundation Models**, and contains results & experiments of fine-tuning pre-trained models to achieve better predictions, results and transferred learning.
 
-- The starter code to get started on the DTU Deep Learning project **Predicting CYP Inhibition with Molecular Foundation Models**
-- The group 46's results and experiments of fine-tuning pre-trained models to achieve better predictions, results and transferred learning.
+## Group 46
+1. Anya Helle Pritzl (S245208)
+2. Aryan Mirzazadeh (S204489)
+3. Katrzyna Rogalska (S263142)
+4. Anna Olivia DeCarle McFall (S184307)
 
 ## Initial Setup
 
@@ -87,24 +90,6 @@ There are two separate datasets from the [challenge data](https://huggingface.co
 
 Many molecules appear in both datasets; they are always in the same split for both tasks, so you can safely combine the tasks. Missing labels are ignored in the loss. Each run is saved in `runs/<task>/<model>/<experiment>/<timestamp>/` with the validation history, the best checkpoint, `test_metrics.json` and `test_predictions.csv`. Use the same splits for every model, choose settings on validation, and use the test split only for the final comparison.
 
-## Leaderboard
-
-The original challenge ends before this project starts, so we run our own leaderboard on this repo's test split: **https://khelverskovp.github.io/dtu-cyp-leaderboard/**. There is one board for regression and one for classification, each showing the best submission per team.
-
-**How to submit**
-
-1. Choose your final model on the **validation** set.
-2. Take the `test_predictions.csv` from that run (`runs/<task>/<model>/<experiment>/<timestamp>/`).
-3. [Open a submission](https://github.com/khelverskovp/dtu-cyp-leaderboard/issues/new?template=submission.yml) (needs a GitHub account): enter your team name, the task and a short model description, and drag the CSV into the form.
-4. A bot comments your score on the issue within a few minutes and updates the leaderboard.
-
-**Rules**
-
-- **Fine-tune and tune on the validation set, never on the test set.** Choose models, hyperparameters and epochs by validation scores only. Submit test predictions only for models you have already chosen.
-- **One submission per team per task per day** (Copenhagen time). Rejected submissions do not count.
-- **Use the splits from `prepare_data.py` with the default seed.** Don't train on test molecules or look at their labels. `data/<task>/test.csv` contains the labels and the data is public, so the leaderboard relies on your honesty.
-- **Use the same team name** for all of your team's submissions.
-
 ## Models and readouts
 
 | `model=`            | Input                                                    | Default readout |
@@ -119,31 +104,6 @@ The original challenge ends before this project starts, so we run our own leader
 The MLP baselines follow those in the [Atom-JEPA repository](https://github.com/khelverskovp/atom-jepa). Any readout works with any neural model, e.g. `model=atom_jepa readout=linear`. `morgan_rdkit_lgbm` is a gradient-boosted tree baseline outside the epoch loop: one LightGBM model per enzyme, with early stopping on validation.
 
 > **Extending the code is the core of the project.** Below is how to add your own readout head and your own model.
-
-### Add your own readout
-
-A readout maps a molecule embedding `[batch, in_dim]` to predictions `[batch, n_targets]`.
-
-1. In `models/readouts.py`, write a class whose `__init__` takes `(in_dim, n_targets, **options)` and whose `forward(x)` returns the predictions. `MLPReadout` is a good template.
-2. Register it in the same file: `READOUTS['my_readout'] = MyReadout`.
-3. Add `conf/readout/my_readout.yaml` with `type: my_readout` and your options, e.g. `hidden_dim: 256`.
-4. Use it with any model: `uv run python finetune.py model=atom_jepa readout=my_readout`, or `bsub -env "MODEL=atom_jepa, OVERRIDES=readout=my_readout" < finetune_uv.sh`.
-
-### Add your own model
-
-A model turns a batch of molecules into embeddings and passes them through a readout.
-
-1. Create `models/my_model.py` with an `nn.Module` class. Copy `models/atom_jepa.py` as a template. It needs:
-   - `__init__(cfg, readout, n_targets, data_dir, device)`: load your encoder and build the head with `build_readout(readout, embedding_dim, n_targets)`.
-   - `loader(frame, targets, batch_size, shuffle)`: a `DataLoader` whose batches contain your inputs and the labels as `y`.
-   - `forward(batch)`: returns predictions `[batch, n_targets]`.
-   - `param_groups()`: parameters and learning rates for the optimizer.
-   - `fit_preprocessing(train)`: anything fitted on the training set (can be empty).
-2. Register it in `models/__init__.py`: `MODELS['my_model'] = MyModel`.
-3. Add `conf/model/my_model.yaml`. Copy `conf/model/atom_jepa.yaml` and set `model.name: my_model`, `model.type: my_model`, your model's settings and the `train` settings.
-4. Run it like the others: `bsub -env "MODEL=my_model, TASK=regression" < finetune_uv.sh`.
-
-Every model goes through the same training loop, metrics and test evaluation, so your results compare directly with the baselines.
 
 ## Notes
 
